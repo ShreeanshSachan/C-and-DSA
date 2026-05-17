@@ -1,0 +1,14 @@
+1.all stl containers are passed by value.
+
+
+2.Vector
+        a.Dynamic Arrays with the ability to resize itself automatically when an element is inserted.
+        b.Contiguous store locations, reallocation happens when underlying array is full.
+        c.Uses Dynamic Memory Allocation to reallocate the vectors during runtime.
+
+
+3.Deque
+        a.Sequence container with dynamic sizes that can be expanded or contracted on both ends.
+        b.Deques are not guaranteed to store all it's elements in contiguous storage locations i.e. 
+        accessing elements in a deque by offsetting a pointer to another element causes undefined behavior.
+        c.Elements of a deque can be scattered in different chunks of the storage.

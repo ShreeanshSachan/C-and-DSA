@@ -1,0 +1,1401 @@
+SPRING CORE 
+	
+	Inversion of Control(IOC) : The approach of outsourcing the construction and management of objects.
+
+	Coding Scenario : Application -----> Object Factory ----> CricketCoach
+				|			|-------> HandBall Coach
+				|			|-------> FootBall Coach
+				|gives response<----------		
+		
+	So this Object Factory is called as the Spring Container, what it does is
+		->Creates and manages objects (IOC)
+		->Inject object Dependencies (Dependency Injection)
+
+	Spring Container, configures and creates objects for the desired coach and returns the response to the application
+
+	How do we Configure Spring Container ?
+		- XML configuration file (legacy)
+		- Java Annotations (modern)
+		- Java Source Code (modern) 
+
+	Dependency Injection(DI) : Follows the dependency inversion principle. 
+		The Client delegates another object the responsibility of providing it's dependencies.
+		On legacy, frameworks, the client was responsible to add all the required dependencies on it's own. Spring adds those dependencies on runtime. 
+		the client does not have to worry about it.
+
+	More or less like, if I need to buy a Car, i got to the showroom and buy it.
+	Then the showroom places the order to the Car Factory, with the specifications I(Client) gives
+	it's upto the Factory now, to assemble all the parts, from the engine to the wheels , the doors to the dashboard.
+	So that I, the Client can use the Car.
+	The Factory assembles and prepares it ahead of time so I can use it when I want.
+
+	Injection Types : 
+	Two recommended types of injection
+		- Constructor Injection
+		- Setter Injection
+
+	When to use what ? 
+	
+	1.Constructor Injection:
+		- Use this when you have required dependencies.
+		- Generally recommended by the spring.io development team as first choice.
+
+	2.Setter Injection:
+		-Use this when you have optional dependencies
+		-If dependency is not provided, your app can provide reasonable default logic.
+
+	Spring Autowiring:
+	
+	-For dependency injection, Spring can use autowiring
+	-Spring will for a class that matches
+		-matches by type: class or interface
+	-Spring will inject it automatically .... hence it is autowired
+
+	eg : Injecting a Coach implementation
+		-Spring will scan for Components or any classes annotated with @Components
+		-It then checks if any class is a component in the Coach interface
+		-If so, it injects that class as a dependency.
+
+	Dependency Injection Example Application 
+				
+				/dailyworkout				getDailyWorkout()
+		Web Browser ----------------------> DemoController --------------------------> Coach
+			    <----------------------		   <--------------------------	
+			     "Practice fast bowling                   "Practice fast bowling
+				  for 15 minutes"                          for 15 minutes" 
+		
+		Coach : Interface 
+		CricketCoach : Class that implements Coach, annotated with @Component
+		
+	Development Process - Constructor Injection 
+		1.Define the dependency interface and class
+		2.Create Demo REST Controller
+		3.Create a constructor in your class for injections
+		4.Add @GetMapping for /dailyworkout endpoint	
+	
+	1.Define the dependency interface and class
+	Coach.java
+		public interface Coach{
+			String getDailyWorkout();
+		}
+
+	CricketCoach.java
+		@Component
+		public class CricketCoach implements Coach{
+			
+			@Override
+			public String getDailyWorkout(){
+				return "Practice fast bowling for 15 minutes";
+			}
+		}
+	
+	Note: @Component annotation marks the class as a Spring Bean
+		- A Spring Bean is just a regular java class that is managed by Spring
+		- this makes the bean available for dependency injection
+	
+	2.Create Demo REST Controller
+	DemoController.java
+		@RestController
+		public class DemoController{
+		
+		}
+
+	3.Create a constructor in your class for injections
+	DemoController.java
+		@RestController
+		public class DemoController{
+			private Coach myCoach;
+			@Autowired
+			public DemoController(Coach coach){
+				this.myCoach = coach;
+			} 
+		}
+	
+	Note: @Autowired annotation tells Spring to inject a dependency 
+		- if you have one constructor then @Autowired on constructor is optional
+	
+	4.Add @GetMapping for /dailyworkout endpoint
+		@RestController
+		public class DemoController{
+			private Coach myCoach;
+			@Autowired
+			public DemoController(Coach coach){
+				this.myCoach = coach;
+			}
+			@GetMapping("/dailyworkout")
+			public String getDailyWorkout(){
+				return myCoach.getDailyWorkout();
+			} 
+		}
+
+	How Spring Processes your application ? 
+	Files: Coach.java , CricketCoach.java , DemoController.java
+
+	In the Spring Framework, 
+		Coach coach = new CricketCoach();
+		DemoController demoController = new DemoController(theCoach);  <----- Constructor injection
+		So, behind the scenes, Spring creates an instance of Coach and a new CricketCoach, then it injects the Coach dependency into the controller
+
+	In this case, Coach is a helper or dependency to the controller
+	
+
+	Component Scanning : 
+	-Spring will scan your Java Classes for special annotations like @Component
+	-It automatically registers the beans in the Spring container
+
+	SpringcordedemoAppplication.java
+	
+	import org.springframework.boot.SpringApplication;
+	import org.springframework.boot.autoconfigure.SpringBootApplication;
+	
+	@SpringBootApplication
+	public class SpringcoredemoApplication{
+		public static void main(String[] args){
+			SpringApplication.run(SpringcoredemoApplication.class,args);
+		}
+	}
+
+	-@SpringBootApplication - Enables Auto Configuration, Component scanning, Additional configuration
+	- it is composed of the following annotations: @EnableAutoConfiguration, @ComponentScan, @Configuration.
+
+	@EnableAutoConfiguration: Enables Spring Boot's auto-configuration support
+	@ComponentScan: Enables component scanning of current package. Also recursively scans sub-packages
+	@Configuration: Able to register extra beans with @Bean or import other configuration classes
+
+	-SpringApplication: Helps Bootstrap your Spring Boot application.
+	Behind the scenes, -Creates application context and registers all beans
+			- Starts the embedded server such as Tomcat
+
+	By default, Spring Boot starts component scanning
+		-From same package as your main Spring Boot application
+		-Also scans sub-packages recursively
+
+	This implicitly defines a base search package
+		-Allows you to leverage default component scanning
+		-No need to explicitly reference the base package name
+
+	Qualifiers:
+		when multiple classes are annotated with @Component, Spring doesnt understand which dependency to inject, so to 
+		resolve this we use @Qualifier
+		- can be used in both Constructor and Setter Injection
+		- when giving the bean id, we give it the same name as the class, first character lower-case
+		eg: CricketCoach.java :: @Qualifier("cricketCoach")
+
+	so for a DemoCotroller trying to inject a CricketCoach object:
+
+	@RestController
+	public class DemoController {
+		private Coach MyCoach;
+		@Autowired
+		public void setCoach(@Qualifier("cricketCoach")Coach coach) { ----------> Qualifier
+			this.MyCoach = coach;
+		}
+		@GetMapping("/dailyworkout")
+		public String getDailyWorkout() {
+			return MyCoach.getDailyWorkout();
+		}
+	}
+
+	Primary:
+		used to set a default bean, amongst multiple bean, when a specific bean is not called using @Qualifier we can use @Primary to set a bean as default
+		Anootation : @Primary
+		-can not be used on multiple beans
+		- @Primary leaves it up to the implementation classes 
+
+	Qualifier vs Primary :
+		-Qualifier has the higher priority, so it overrides the primary bean
+
+	Lazy initialization:
+		so by default, spring initializes all the beans when the application starts.
+		-Instead of creating all beans up front, we can specify lazy initialization
+		-A bean will only be initialized in the following cases:
+			*It is needed for dependency injection
+			*Or it is explicitly requested
+		-Add the @Lazy annotation to a given class
+
+	Lazy initialization for Global Configuration: 
+		in the application.properties file we add
+		spring.main.lazy-initialization = true
+		this sets all beans to Lazy i.e. no beans are created until they are needed, including the demoController
+
+	So, once we access /dailyworkout, Spring determines dependencies for DemoController
+	
+		For dependency resolution,
+			Spring creates instance of CricketCoach first, then creates instance of DemoController and injects the CricketCoach
+	
+	Advantages:
+		- Only creates objects as needed
+		- May help with faster startup time if you have large number of components.
+	Disadvantages:
+		- If you have web related components like @RestController, not created until requested
+		- May not discover configuration issues until too late
+		- Need to make sure you have enough memory for all beans once created
+		
+	Bean Scopes:
+		- Scope refers to the lifecycle of a bean
+		- How long does the bean live ?
+		- How many instances are created ?
+		- How is the bean shared ?
+
+		Default scope of a bean is "Singleton"
+			*Spring container creates only one instance of the bean, by default
+			*It is cached in memory
+			*All dependency injections for the bean will reference the same bean
+
+		Explicitly specifying Bean Scope: (Add this under the @Component tag)
+			@Scope(ConfigurableBeanFactory.SCOPE_SINGLETON)
+
+		Additional Spring Bean Scopes
+			singleton - create a single shared instance of the bean. Default scope.
+			prototype - creates a new bean instance for each container request.
+			request - scoped to an HTTP web request. Only used for web apps.
+			session - Scoped to an HTTP web session. Only used for web apps.
+			application - Scoped to a web app ServletContext. Only used for web apps.
+			websocket - Scoped to a web socket. Only used for web apps.
+
+			Prototype :- @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE) : new object instance for each injection
+
+	Bean Life Cycle : 
+		
+		Container starts ----> Bean Instantiated ----> Dependency Injected ----> Internal Spring Processing ----> Container executes custom Init method ----> Bean is ready for use (Container shuts down) ----> Custom method is destroyed
+
+		Bean Life Cycle Methods : 
+			-You can add custom code during bean initialization
+				*Calling custom business logic methods
+				*Setting up handles to resources (db,sockets,files etc)
+			-You can add custom code during bean destruction
+				*Calling custom business logic
+				*Clean up handles to resources (db,sockets,files etc)
+		
+		Init: method configuration
+			Annotation: @PostConstruct
+		Destroy: method configuration
+			Annotation: @PreDestroy
+
+		Step-1: Define your methods for init and destroy
+		Step-2: Add annotations: @PostConstruct and @PresDestroy
+
+		for prototype scoped beans, Spring does not call the destriy method.
+		In contrast to the other scopes, Spring does not manage the complete lifecycle of a prototype bean: the container instantiates, configures, and otherwise assembles a prototype object,
+		and hands it to the client, no further record of that prototype instance.
+		Because of this, the client must clean up prototype-scoped objects and release expensive resources that the prototype bean(s) are holding.
+
+	Hibernate: 
+		it is a framework for persisting/saving Java objects in a database
+		
+		Java App -----> Hibernate -----> DB
+			<------           <-----
+
+		-Hibernate handles all of the low-level SQL
+		-Minimizes the amount of JDBC code you have to develop
+		-Hibernate provides the Object-to-Relational Mapping (ORM)
+		ORM : The developer defines mapping between Java class and database table
+		
+	JPA (Jakarta Persistence API or previously known as Java Persistence API)
+	-Standard API for Object-to-Relational Mapping (ORM)
+	-Only a specification:
+		*Defines a set of interfaces
+		*Requires an implementation to be usable
+
+	Benefits of JPA :
+		-By having a standard API, you are not locked to vendor's implementation
+		-Maintain portable,flexible code by coding to JPA spec(Interfaces)
+		-Can theoretically switch vendor implementations
+
+		Note : Hibernate is a JPA vendor 
+
+	Storing an object in database:
+		Student obj = new Student("Paul","Doe",pauldoe@gmail.com")
+		entityManager.persist(obj);
+
+		entityManager : Special JPA helper object 
+		.persist() : the data will be stored in the database (SQL insert)
+
+	Retrieving a Java Object with JPA:
+		Student myStudent = entityManager.find(Student.class , id);
+		
+		.find() : retrieves the object using the primary key ID (Query the database for given id)
+		id : primary key				
+		
+	Querying for Java Objects:
+		TypedQuery<Student> theQuery = entityManager.createQuery("from Student", Student.class);
+		List<Student> students = theQuery.getResultList();
+
+		getResultList() : returns a list of Student objects from the database.
+		
+	Hibernate/JPA and JDBC:
+		-Hibernate/JPA uses JDBC for all database communications
+		
+		Java App -----> JPA Hibernate + JDBC -----> Database
+		         <-----                      <-----
+
+	Automatic Data Source Configuration:
+		-In Spring Boot, Hibernate is the default implementation of JPA
+		-EntityManager is main component for creating queries etc.
+		-EntityManager is from Jakarta Persistence API (JPA)
+		-Based on configs, Spring Boot will automatically create the beans:
+			*DataSource, EntityManager, ....
+		-You can then inject these into your app, for example your DAO
+
+	Setting up Project with Spring initialzr:
+		-add dependencies:
+			-MySQL Driver: mysql-connector-j
+			-Spring Data JPA : spring-boot-starter-data-jpa 
+		-DB connection information is automatically read from application.properties
+
+	fields in application.properties:
+		spring.datasource.url="url to the db"
+		spring.datasource.username = username to server
+		spring.datasource.password = password to server
+
+	Entity Class : Java class that is mapped to a database table
+		- must be annotated with @Entity
+		- must have a public or protected no-argument constructor
+			- the class can have other constructors
+
+		Step 1 : Map class to database table 
+			@Entity
+			@Table(name="student")
+			public class Student{....}
+
+
+		Step 2 : Map fields to database columns (@Column is Optional, if not specified the column name is the same name as Java field)
+			@Entity
+			@Table(name="student")
+			public class Student{
+				@Id
+				@Column(name="Id")
+				private int id;
+				
+				@Column(name="first_name")
+				private String firstName;
+				....
+			} 
+
+	ID Generation Strategies
+		Name                           Description
+	GenerationType.AUTO		Pick an appropritate stratergy for the particular db
+	GenerationType.IDENTITY		Assign primary keys using database identity column
+	GenerationType.SEQUENCE 	Assign Primary keys using a database sequence
+	GenerationType.TABLE		Assign primary keys using an underlying db table to ensure uniqueness
+	GenerationType.UUID		Assign primary keys using a globally unique identifier (UUID) to ensure uniqueness
+
+	to create a custom generation strategy, 
+		- create implementation of org.hibernate.id.IdentifierGenerator
+		- Override the method: public Serializable generate(...)
+
+	Data Access Object(DAO):
+		-DAO needs a JPA Entity Manager
+		-JPA Entity Manager is the main component for saving/retieving entities
+
+		Student DAO <--------> Entity Manager <------> [.......] <--------> Database
+
+		JPA Entity Manager
+			-Our JPA Entity Manager needs a Data Source
+			-The Data Source defines database connection info
+			-JPA Entity Manager and Data Source are automatically created by Spring Boot based on the application.properties(URL,Username,Password etc).
+			-We can autowire/inject the JPA Entity Manager into our Student DAO
+
+		EntityManager vs JpaRepository :
+			
+			Entity Manager						JpaRespository
+		-Need low-level control over the db			-Provides commonly used CRUD operations out
+		operations and want to write custom queries		of the box, reducing the amount of code you need to write
+		-Provides low-level access to JPA and work		-Additional features such as pagination,sorting 
+		directly with JPA entities
+		-Complex queries that required advanced features	-Generate queries based on method names
+		such as native SQL or stored procedure calls
+		-When you have custom requirements that are not		-Can also create custom queries using @Query 
+		easily handled by higher-level abstractions
+
+		Steps to create DAO :
+			1.Define DAO interface
+			2.Define DAO implementation, inject the entity manager
+			3.Update main app
+
+		Steps to retrieve object form DAO :
+			1.Add new method to DAO interface
+			2.Add new method to DAO implementation
+			3.Update main app
+		
+		Note: for read only queries we dont use @Transactional annotation, since they do not change anything in the database.
+			However, for update or create or delete we'd need to use @Transactional annotation
+
+	JPA Query Language:
+		Query language for retrieving objects
+		Similar to SQL (Where,like,order by,join,in etc)
+		However, JPQL is based on entity name and entity fields
+
+		eg : 
+			TypedQuery<Student> query = entityManager.createQuery("FROM Student",Student.class);
+			List<Student> students = query.getResultList();
+
+			TypedQuery<Student> query = entityManager.createQuery("FROM Student WHERE lastname = 'sachan'",Student.class);
+			List<Student> students = query.getResultList();
+
+			TypedQuery<Student> query = entityManager.createQuery("FROM Student WHERE email LIKE '%gmail.com'",Student.class);
+			List<Student> students = query.getResultSet();
+
+			TypedQuery<Student> query = entityManager.createQuery("FROM Student WHERE lastname=:data",Student.class);
+			query.setParameter("data",lastName);
+			List<Student> students = query.getResultList();
+
+			:data ----> JPQL Named Parameters (it is a placeholder that is filled in later).
+			: is the symbol used to mark a Named Parameter
+
+		JPQL - select clause
+			-The query examples so far did not specify a "select" clause
+			-The Hibernate implementation is lenient and allows Hibernate Query Language(HQL)
+			-For strict JPQL, the "select" clause in required
+
+			eg:
+				TypedQuery<Student> theQuery = entityManager.createQuery("select s FROM Student s",Student.class);
+				Note: s is an "identification variable"/alias. It provided a reference to the Student entity object
+					s - can be any name, Useful for when you have complex queries
+
+	Update Query : 
+		To Update the first Name,
+			Student student = entityManager.find(Student.class,1);
+			student.setFirstName("Scooby");
+			entityManager.merge(student);
+
+		To Update Last Name of all students,
+			int numRowsUpdated = entityManager.createQuery("UPDATE Student SET lastname = 'Tester'").executeUpdate();
+
+	Delete Query:
+		int numRowsUpdated = entityManager.createQuery("DELETE FROM Student WHERE firstname = :data").setParameter("data", firstname).executeUpdate();
+
+	Creating a Table :
+		-JPA/Hibernate provides an option to automatically create database tables 
+		-Creates tables based on Java code with JPA/Hibernate annotations
+		-Useful for development and testing
+		
+		Configuration:
+			-In Spring Boot configuration file: application.properties
+				add property : spring.jpa.hibernate.ddl-auto=create
+			-When you run your app,JPA/Hibernate will drop tables then create them.
+			-Based on the JPA/Hibernate annotations in your Java code
+
+			@Entity
+			@Table(name = "student")
+			public class Student {
+
+				@Id
+				@GeneratedValue(strategy = GenerationType.IDENTITY)
+				@Column(name="id")
+				private int id;
+	
+				@Column(name = "first_name")
+				private String firstname;
+	
+				@Column(name = "last_name")
+				private String lastname;
+	
+				@Column(name = "email")
+				private String email;
+				
+				//constructors, setters and getters
+			}	
+
+			Hibernate reads the annotations and makes an sql query similar to this 
+			create table student(id integer not null auto_increment, email varchar(255), first_name varchar(255), last_name varchar(255) , primary key (id));
+			and exectues it.
+
+	JSON : 
+		-JavaScript Object Notation
+		-Lightweight data format for storing and exchanging data ... plain text
+		-Language independent ... not just for JavaScript
+
+	Simple JSON Example :
+		{
+		   "id" : 1,
+		   "firstname" : "Shreeansh",
+		   "lastname" : "Sachan",
+		   "active" : true
+		}
+		-Curly braces define objects in JSON
+		-Object members are name/value pairs
+			*Delimited by colons
+		-Name is always in double quotes 
+	
+		JSON Vlaues:
+			* Numbers : no quotes
+			* String : double quotes
+			* Boolean : true, false
+			* Nested JSON object
+			* Array
+			* null
+	REST over HTTP :
+		-Most common use of REST is over HTTP
+		-Leverage HTTP methods for CRUD operations like POST,GET,PUT,DELETE
+
+	HTTP Messages : 
+		
+					HTTP Request	
+					  Message
+		Client Application -------------------> Server Service
+				   <-------------------
+					HTTP Response
+					   Message
+
+		HTTP Request Message : 
+			-Request line : the HTTP Command
+			-Header variables: request metadata
+			-Message body : contents of message
+
+		HTTP Response Message:
+			-Response line : server protocol and status code
+			-Header variables : response metadata
+			-Message body : contents of message
+
+	Spring REST Controller:
+		@RestController - Adds rest support
+		@RequestMapping("/test") -
+		@GetMapping("/hello") - Access the REST endpoint at /test/hello
+
+	Web Browser vs Postman :
+		-For simple REST testing for GET requests, web browser and Postman are similar
+		-However, for advanced REST testing: POST,PUT etc....
+			-Postman has much better support 
+			-POSTing JSON data, setting content type
+			-Passing HTTP request headers, authentication etc....
+
+	Development Process : 
+		1.Add maven dependency for Spring Boot Starter Web
+			-adding to pom.xml
+				<dependency>
+					<groupId>springframework.boot</groupId>
+					<artifactId>spring-boot-.starter-webmvc</artifactId>
+				</dependency>
+			-selecting Web dependency in the spring initialzr website
+
+		2.Create Spring REST Service using @RestController
+			@RestController
+			@RequestMapping("/test")
+			public class DemoRestController{
+				
+				@GetMapping("/hello") ---------> Handles HTTP GET Requests
+				public String sayHello(){
+					return "Hello World!";
+				}
+
+			}
+		
+	Java-JSON Data Binding: 	
+		-Data binding is the process of covering JSON data to a Java POJO
+		
+			JSON ----------> Java POJO
+			     <----------
+			     Data Binding
+		a.k.a Mapping, Serialization/Deserialization,Marshalling/Unmarshalling
+
+		-Java uses Jackson framework in the background to bind data, by default, Jackson will call appropriate getters/setters to fetch data when needed either by JSON or Java.
+			in case where Java needs JSON it calls setter methods but when you go from JSON to Java it calls getter methods
+
+		JSON to Java POJO
+			-Convert JSON to Java POJO.... call setter methods on POJO.
+			
+			{
+				"id" : 14,
+				"firstname" : "Mario",      call setter methods 	JAVA POJO
+				"lastname" : "Rossi",   ===========================>>       
+				"active" : true			  on POJO		 Student
+			}
+			Note : Jackson calls the setXXX methods. It does NOT access internal private fields directly
+		
+			-Convert JSON to Java POJO.... call setter methods on POJO.
+			
+			{
+				"id" : 14,
+				"firstname" : "Mario",      call getter methods 	JAVA POJO
+				"lastname" : "Rossi",   <<===========================       
+				"active" : true			  on POJO		 Student
+			}
+
+			-When building Spring REST applications, Spring will automatically handle Jackson Integration.
+			-JSON data being passed to REST controller is converted to POJO
+
+		Path Variables:
+			/api/students/{id} ----> {id} is the path vairable
+				Development Process 
+					1.Add request mapping to Spring REST service
+						*Bind path variable to method parameter parameter using @PathVariable
+
+					@GetMapping("/students/{studentId}") ----------------------------> Bind the path variable(by default, must match)
+					public Student getStudent(@PathVariable int studentId){--------|
+
+					//body of the method
+				
+					}
+
+		Exception Handling in REST:
+			Development Process :
+				1.Create a custom error response class
+					-The custom error response class will be sent back to client as JSON
+					-We define it as Java class (POJO)
+					-Jackson will handle converting it to JSON
+				
+				2.Create a custom exception
+					-The custom student exception will be used by our REST service
+					-In our code, if we cant find student, then we'll throw an exception
+					-Need to define a custom student exception class
+
+				3.Update REST service to throw exception if student not found
+				
+				4.Add an exception handler method using @ExceptionHandler
+					-Define exception handler method(s) with @ExceptionHandler annotation
+					-Exception handler will return a ResponseEntity
+					-ResponseEntity is a wrapper for the HTTP response object
+					-ResponseEntity provides fine-grained control to specify: HTTP status code, HTTP headers and Response body.
+
+		Spring @ControllerAdvice:   (Real-time use of AOP)
+			-@ControllerAdvice is similar to an interceptor / filter
+			-Pre-process requests to controllers
+			-Post-process responses to handle exceptions
+			-Perfect for global exception handling
+
+			Development Process :
+				- Create new @ContollerAdvice
+				- Refactor REST service ... remove exception handling code
+				- Add exception handling code to @ControllerAdvice
+
+	REST API Design:
+		-for real-time projects, who will use your API ?
+		-Also, how will they use your API ?
+		-Design the API based on requirements
+
+		CRM CRUD Application:
+			1.Setup db development environment
+			2.Create Spring Boot project using Spring initializr
+			3.Get list of employees
+			4.Get single employee by ID
+			5.Add a new employee
+			6.Update an existing employee
+			7.Delete an existing employee
+
+			Application architecture
+			
+				Employee REST   <---------->  Employee  <--------->  Employee DAO  <---------> Database
+				  Controller		       Service
+
+		 
+What is Spring Data JPA?
+
+Spring Data JPA is a Spring abstraction over JPA (Hibernate) that reduces boilerplate DAO code.
+
+Instead of writing:
+
+EntityManager
+SessionFactory
+Transactions
+CRUD SQL
+
+You just write:
+
+Repository interfaces
+
+Spring generates implementation automatically.
+
+Architecture
+
+Standard layered architecture:
+
+Controller
+   ↓
+Service
+   ↓
+Repository (Spring Data JPA)
+   ↓
+Database
+
+Spring Data JPA replaces:
+
+DAO layer implementation
+Key Components
+1 Entity
+
+Represents table.
+
+Example:
+
+@Entity
+@Table(name="employee")
+public class Employee {
+
+    @Id
+    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    private int id;
+
+    private String firstname;
+    private String lastname;
+    private String email;
+
+}
+
+Important annotations:
+
+Annotation	Purpose
+@Entity	Marks class as table
+@Table	Table mapping
+@Id	Primary key
+@GeneratedValue	Auto increment
+@Column	Column mapping
+@Transient	Ignore field
+@OneToMany	Relationship
+@ManyToOne	Relationship
+2 Repository
+
+Core feature.
+
+Example:
+
+public interface EmployeeRepository
+        extends JpaRepository<Employee,Integer>{
+}
+
+Spring provides implementation automatically.
+
+JpaRepository methods
+
+Common methods:
+
+Method	Purpose
+save()	Insert/Update
+findById()	Get one
+findAll()	Get all
+deleteById()	Delete
+count()	Count rows
+existsById()	Check existence
+
+Example:
+
+employeeRepository.save(employee);
+
+employeeRepository.findAll();
+
+employeeRepository.deleteById(1);
+Query Methods (Powerful feature)
+
+Spring generates queries from method names.
+
+Example:
+
+List<Employee> findByLastname(String lastname);
+
+List<Employee> findByEmailContaining(String keyword);
+
+List<Employee> findByFirstnameAndLastname(String f,String l);
+
+Spring converts to SQL automatically.
+
+Custom Queries
+
+Using JPQL:
+
+@Query("SELECT e FROM Employee e WHERE e.lastname=?1")
+List<Employee> findByLast(String lastname);
+
+Using native SQL:
+
+@Query(value="SELECT * FROM employee WHERE email=?",
+nativeQuery=true)
+List<Employee> findByEmail(String email);
+Transactions
+
+Usually handled automatically.
+
+Manual:
+
+@Transactional
+public void deleteEmployee(int id){
+    repository.deleteById(id);
+}
+Paging and Sorting
+
+Example:
+
+Page<Employee> page =
+repository.findAll(PageRequest.of(0,5));
+
+Sorting:
+
+repository.findAll(Sort.by("lastname"));
+Advantages of Spring Data JPA
+
+• Less boilerplate
+• No DAO implementation
+• Auto queries
+• Pagination support
+• Sorting support
+• Transaction handling
+• Production ready
+
+Spring Data REST Notes
+What is Spring Data REST?
+
+Spring Data REST automatically exposes repositories as REST APIs.
+
+You do NOT write:
+
+Controller
+Service
+
+Spring creates REST endpoints automatically.
+
+Architecture
+
+Normal:
+
+Controller → Service → Repository
+
+Spring Data REST:
+
+Repository → REST API → Database
+
+Removes Controller layer.
+
+Required dependency:
+<dependency>
+ <groupId>org.springframework.boot</groupId>
+ <artifactId>spring-boot-starter-data-rest</artifactId>
+</dependency>
+Basic Repository Example
+@RepositoryRestResource(path="employees")
+public interface EmployeeRepository
+extends JpaRepository<Employee,Integer>{
+}
+Auto generated endpoints
+Method	Endpoint
+GET	/employees
+GET	/employees/{id}
+POST	/employees
+PUT	/employees/{id}
+PATCH	/employees/{id}
+DELETE	/employees/{id}
+Example Requests
+GET all:
+GET /employees
+GET one:
+GET /employees/1
+POST:
+POST /employees
+
+Body:
+
+{
+ "firstname":"Max",
+ "lastname":"Verstappen",
+ "email":"max@gmail.com"
+}
+PUT:
+PUT /employees/1
+
+Full replace.
+
+PATCH:
+PATCH /employees/1
+
+Partial update.
+
+DELETE:
+DELETE /employees/1
+Base Path Configuration
+
+application.properties:
+
+spring.data.rest.base-path=/api
+
+Then endpoints become:
+
+/api/employees
+Pagination support
+
+Example:
+
+GET /employees?page=0&size=5
+Sorting
+
+Example:
+
+GET /employees?sort=lastname
+
+Descending:
+
+GET /employees?sort=lastname,desc
+Searching
+
+If repository has:
+
+List<Employee> findByLastname(String lastname);
+
+Endpoint becomes:
+
+/employees/search/findByLastname?lastname=Smith
+Disable HTTP methods
+
+Example:
+
+@RepositoryRestResource
+public interface EmployeeRepository
+extends JpaRepository<Employee,Integer>{
+
+    @Override
+    @RestResource(exported=false)
+    void deleteById(Integer id);
+
+}
+
+Delete endpoint removed.
+
+Projections (DTO view)
+
+Example:
+
+@Projection(name="employeeView",types=Employee.class)
+public interface EmployeeProjection {
+
+    String getFirstname();
+
+    String getEmail();
+}
+
+Call:
+
+/employees?projection=employeeView
+Advantages Spring Data REST
+
+• Zero controller code
+• Rapid API development
+• HAL JSON support
+• Pagination built-in
+• HATEOAS support
+• Query exposure
+• Fast prototyping
+
+Disadvantages (important interview point)
+
+• Exposes DB structure directly
+• Not good for complex business logic
+• Security risk if uncontrolled
+• Hard to customize workflows
+
+When to use Spring Data REST
+
+Good for:
+
+• Admin tools
+• Internal APIs
+• Prototypes
+• CRUD systems
+• Microservice data services
+
+Avoid when:
+
+• Complex logic needed
+• Validation heavy apps
+• Security sensitive apps
+• Enterprise business rules
+
+Industry best practice
+
+Real projects usually:
+
+Use:
+
+Spring Data JPA → Repository
+Custom Service Layer
+REST Controller
+
+Use Spring Data REST only for:
+
+Internal data services
+Rapid development
+Admin panels
+Difference Summary
+Feature	Spring Data JPA	Spring Data REST
+Purpose	DB abstraction	Auto REST API
+Controllers needed	Yes	No
+Service layer	Yes	Optional
+REST exposure	Manual	Automatic
+Flexibility	High	Medium
+Boilerplate	Low	Very low
+
+	Spring REST Security :
+		- defines a framework for security 
+		- Implemented using Servlet fileter in the background
+		- There are two methods of securing an app : declarative and programmatic
+
+		Spring security with Servlet Filters :
+			-They are used to pre-process/post-process web requests
+			-Servlet Filters can route web requests based on security logic
+			-Spring provides a bulk of functionality with servlet filters
+
+		Note : 
+			Authentication : Check user Id and password with credentials stored in app/db
+			Authorization : Check to see if user has an authorized role
+
+		Declarative Security:
+			-Define application's security constraints in configurations
+				- All Java config: @Configuration
+			-Provides seperation of concerns between application code and security
+
+		Programmatic Security: 
+			-Spring security provides an API for custom application coding
+			-Provides greater customization for specific app requirements
+  
+		Enabling Spring Security:
+			1.Edit pom.xml and add spring-boot-starter-security
+			2.This automatically secures all endpoints for applications
+			3.It prompts the user to login, the password is auto-generated in the console logs, while the username is "user"
+			4.However, you can override default user name and generated password in the application.properties file
+				spring.security.user.name = scott
+				spring.security.user.password = tiger
+
+
+		Spring Security Password Storage :
+			-In Spring security, passwords are stored using a specific format : {id}encodedPassword
+			
+				ID				Description
+				noop				Plain text passwords
+				bcrypt				BCrypt password hashing
+
+		Development Process : 
+			1.Create Spring Security Configuration (@Configuration)
+			2.Add users, passwords and roles
+				
+
+		SEcurity Configuration File : 
+			-Uses the annotation @Configuration
+			
+			@Configuration
+			public class DemoSecurityConfig {
+
+    				@Bean
+    				public InMemoryUserDetailsManager userDetailsManager(){
+
+        				UserDetails john = User.builder()
+                				.username("John")
+                				.password("{noop}test123")
+                				.roles("EMPLOYEE")
+                				.build();
+
+        				UserDetails mary = User.builder()
+                				.username("Mary") 
+                				.password("{noop}test123")
+                				.roles("EMPLOYEE","MANAGER")
+               					.build();
+
+        				UserDetails susan = User.builder()
+                				.username("Susan")
+                				.password("{noop}test123")
+                				.roles("EMPLOYEE","MANAGER","ADMIN")
+                				.build();
+
+        				InMemoryUserDetailsManager obj = new InMemoryUserDetailsManager(john,mary,susan);
+        				return obj;
+
+    				}
+			}
+
+		Note: Since here we define our users... Spring Boot will NOT use the user/pass from the application.properties files
+
+		Restricting Access to Roles:
+			general Syntax: 
+				requestMatchers(<< add HTTP METHOD to match on >> , << add path to match on >>)  ----->Restricts access to a given path
+					.hasRole(<< authorized role >>)  -----> Single role
+
+				## For multiple roles: 
+					requestMatchers(<< add HTTP METHOD to match on >> , << add path to match on >>)
+						.hasAnyRole(<< list fo authorized roles >>)  ----> Comma-separated list
+
+				eg: 
+					requestMatchers(HttpMethod.GET, "/api/employees").hasRole("EMPLOYEE")
+					requestMatchers(HttpMethod.GET, "/api/employees/**").hasRole("EMPLOYEE")
+					
+					Here, ** means all the sub-paths
+
+		Cross-site Request Forgery(CSRF):
+			-Spring Security can protect against CSRF attacks
+			-Embed additional authentication data/token into all HTML forms
+			-On subsequent requests, web app will token before processing
+			-Primary use case is traditional web applications(HTML forms etc...)
+
+			When to use CSRF Protection ?
+				-The Spring Security team recommends 
+					-Use CSRF protection for any normal browser web requests
+					-Tradi tional web apps with HTML forms to add/modify data
+				-If you are building a REST API for non-browser clients
+					-you may want to disable CSRF protection
+				-In general, not required for stateless REST APIs
+					-That use POST, PUT ,DELETE and/or PATCH
+
+			However, CSRF in not required for stateless REST APIs that use POST,PUT,DELETE and/or PATCH
+		
+ 			When using Spring Data REST for PUT requests the ID is on the URL : /api/employees/{empID}
+			As a result, need to modify the security configuration
+
+			So to fix this, replace: .requestMatchers(HttpMethod.PUT,"/api/employees").hasRole("MANAGER")
+				with : .requestMatchers(HttpMethod.OUT,"/api/employees/**").hasRole("MANAGER")
+
+		Database Support in Spring Security :
+			-Spring Security can read user account info from database
+			-By default, you have to follow Spring Security's predefined table schemas
+
+		Customize Database Access with Spring Security
+			-Can also customize the table schemas
+			-Useful if you have custom tables specific to your project/custom
+			-You will be responsible for developing the code to access the data like JDBC,JPA/Hibernate......
+
+		Development Process:
+			1.Develop SQL Script to setup database tables
+			2.Add database support to Maven POM file
+			3.Create JDBC properties file
+			4.Update Spring Security Configuration to use JDBC
+
+		Thymeleaf :
+			-Thymeleaf is a Java templating engine
+			-commonly used to generate the HTML views for web apps
+			-However, it is a general purpose templating engine
+				
+		Note: Thymeleaf is a separate project unrelated to spring.io, You can create Java apps with Thymeleaf, No need for Spring. However, there is a lot synergy between the two projects.
+		
+		What is a Thymeleaf template ?
+			-Can be an HTML page with some Thymeleaf expressions
+			-Include dynamic content from Thymeleaf expressions, it can access Java code, objects and Spring beans
+			
+		Where is it processed ? 
+			-In a web app, Thymeleaf is processed on the server
+			-Results included in HTML returned to browser
+			
+					      1				    2  			      3
+				Web Browser -----> Spring MVC Controller ------> Thymeleaf Template -----> Web Browser
+									  Model
+
+		Development Process :
+			1.Add Thymeleaf to Maven POM file
+			2.Develop Spring MVC Controller
+			3.Create Thymeleaf template
+			
+			Step-1 : Add Thymeleaf to Maven pom file
+				<dependency>
+					<groupId>org.springframework.boot</groupId>
+					<artifactId>spring-boot-starter-thymeleaf</artifactId>
+				</dependency>
+
+			Step-2 : Develop Spring MVC Controller
+				-We have Thymeleaf dependency in Maven POM, Spring will auto-configure to use Thymeleaf
+
+				Where to place Thymeleaf template ?
+					-In Spring Boot, your Thymeleaf template files go in src/main/resource/templates
+					-For web apps, Thymeleaf templates have a .html extension
+	
+			Step-3 : Create Thymeleaf template
+
+			Additional Features of Thymeleaf : 
+				-Looping and conditionals
+				-CSS and JavaScript integration
+				-Template layouts and fragments
+
+		Components of a Spring MVC Application :
+			- A set of web pages to layout UI components
+			- A collection of Spring beans(controllers,services,etc....)
+			- Spring configuration (XML, Annotations or Java)
+
+		Working of MVC :
+			
+				       1			2		   3			  4
+			Web Browser ------> Front Controller ------> Controller -------> View Template ------> Web Browser
+				     Model		      Model
+
+			-Front controller known as DispatcherServlet :
+				- Part of the Spring Framework
+				- Already developed by Spring Dev Team
+
+			-What we as devs create:
+				-Model objects  :: (Contain the data)
+				-View Templates  :: (Render the data)
+				-Controller classes  :: (Business logic or processing logic)
+
+			Controller :
+				-Code created by dev
+				-Contains your business logic i.e, handles the request, Stores/retrieves data(db,web service...), Place data in model
+				-Send to appropriate view template
+
+			Model :
+				-it contains your data
+				-Stores/retrieves data via backend systems
+					-database,web service etc...
+					-Use a Spring bean if you like
+			
+				-Place your data in the model
+					-Data can be any Java object/collection
+
+			View Templates :
+				-Spring MVC is flexible
+				-Supports many view templates
+				-Recommended : Thymeleaf
+				-Developer creates a page and displays data
+
+		Reading Form Data with MVC :
+			Development Process :
+				1.Create Controller class
+				2.Show HTML form
+					a.Create controller method to show HTML Form
+					b.Create View Page for HTML form
+				3.Process HTML Form
+					a.Create controller method to process HTML form
+					b.Develop View Page for Confirmation
+
+		Adding Data to Model:
+			-The Model is a container for your application data
+			-In your Controller,
+				-You can put anything in the model strings, objects, info from database etc...
+			-Your view page can access data from the model
+
+			Model class allows us to share information between Controller and view pages(Thymeleaf)
+
+		Code Example:
+			-We want to create a new method to process from data
+			-Read the form data: student's name
+			-Convert the name to upper case
+			-Add the uppercase version to the model
+			
+			So, if you need to read form data from the controller code use HttpServletRequest
+
+			@RequestParam() : Spring will read the param from request, then it binds it to the variable
+
+		@GetMapping and @PostMapping : 
+			Sending Data with GET method:
+				<form th:action="@{/processForm}" method="GET"></form>
+				form data is added to end of URL as name/value pairs
+					theUrl?field1=value1&field2=value2....
+			In general, @RequestMapping handles all HTTP methods like GET,POST,etc....
+			if you dont want this theUrl?field1=value1&field2=value2.... in your url, u can use @PostMapping, make sure to reflect that in the templates
+
+			
+		Review HTML Forms:
+			-HTML Forms are used to get input from the user
+			
+		Data Binding:
+			-Spring MVC forms can make use of data binding
+			-Automatically setting/retrieving data from a Java object/bean
+
+			Workflow -
+			
+				student-form.html --------> Student Controller --------> student-confirmation.html
+						   Student			Student
+
+			Showing Form:
+				In your Spring Container:
+					-Before you show the form, you must add a model attribute
+					-This is a bean that will hold form data for the data binding
+				
+			Development Process :
+				1.Create Student class
+				2.Create Student Controller Class
+				3.Create HTML form
+				4.Create form processing code
+				5.Create confirmation page
+			
+				1.Create Student class
+					
+					public class Student {
+
+    						private String firstName;
+    						private String lastName;
+
+    						public String getFirstName() {
+        						return firstName;
+    						}
+
+    						public void setFirstName(String firstName) {
+        						this.firstName = firstName;
+    						}
+
+    						public String getLastName() {
+        						return lastName;
+    						}
+
+    						public void setLastName(String lastName) {
+        						this.lastName = lastName;
+    						}
+					}
+
+				2.Create Student Controller Class
+	
+					@Controller
+					public class StudentController {
+
+    						@GetMapping("/showForm")
+    						public String showForm(Model model){
+
+        						//create the student object
+        						Student student = new Student();
+
+        						//add student object to the object
+        						model.addAttribute("student",student);
+
+        						return "student-form";
+    						}
+					}						
+
+				3.Create HTML form
+					<!DOCTYPE html>
+					<html xmlns:th = "http://www.thymeleaf.org">
+    						<head>
+        						<title>Student Registration Form</title>
+    						</head>
+    						<body>
+        						<h1>Student Form</h1>
+        						<form th:action="@{/processForm}" th:object="${student}" method="POST">
+            						Enter First Name : <input type = "text" name = "firstName" th:field="*{firstName}"/>
+            						<br><br>
+            						Enter Last Name : <input type = "text" name = "lastName" th:field="*{lastName}"/>
+            						<br><br>
+            						<input type="submit" value="submit"/>
+        						</form>
+
+    						</body>
+					</html>
+
+					Note: 1.When form is loaded, Spring MVC will read student from the model, then call:
+							student.getFirstName()
+							student.getLastName()
+						2.When form is submitted Spring MVC will create a new Student instance and add to the model, then call:
+							student.setFirstName()
+							student.setLastName()
+			
+			Spring Validation :
+				Checks the user input form for : 
+					-has required fields
+					-valid numbers in a range(checking if the person can case a vote)
+					-valid format(eg : postal code, email etc)
+					-custom business rule
+					-validate with regular expressions
+	
+			Java's Standard Bean Validation API :
+				-Java has a standard Bean Validation API
+				-Defines a metadata model and API for entity validation
+				-Spring Boot Thymeleaf also support the Bean Validation API
+			
+			Validation Annotations : 
+				
+				Annotation				Description
+				  @NotNull		Checks that the annotated value is not null
+				    @Min			Must be a number >= value
+				    @Max			Must be a number <= value
+				   @Size		      Size must match the given size
+				  @Pattern		  Must match a regular expression pattern
+				@Future/@Past		Date must be in future or past of given date
+
+			Development Process :
+				1.Create Customer class and add validation rules
+				2.Add controller code to show HTML form
+				3.Develop HTML form and add validation support
+				4.Perform validation in the Controller class
+				5.Create confirmation page
+
+			@InitBinder:
+				-This annotation works as a pre-processor
+				-It will pre-process each web request to our controller
+				-Method annotated with @InitBinder is executed	

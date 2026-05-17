@@ -1,0 +1,15 @@
+#include <bits/stdc++.h>
+using namespace std;
+int main(){
+	int arr[] = {1,5,7,-1};
+        int k = 6;
+        int count = 0;
+        unordered_map<int,int> m;
+        for(int i = 0 ; i<4 ; i++){
+                if (m.find(k - arr[i]) != m.end()) {
+                        count += m[k - arr[i]];
+                }
+                m[arr[i]]++;
+        }
+        cout<<count;
+}
